@@ -64,6 +64,12 @@
   .intro { position:static; transform:none; width:auto; text-align:center; font-weight:200; font-size:clamp(.95rem,1.35vw,1.3rem); line-height:1.4; letter-spacing:-.005em; }
   @media (max-width:600px) { nav { gap:1rem; flex-wrap:wrap; justify-content:flex-end; } }
 
+  /* portrait phones and tablets: keep the whole title in view instead of cropping the sides */
+  @media (max-aspect-ratio: 4/5) {
+    .hero { background:#30004b; }
+    .hero video { inset:auto; left:50%; top:50%; width:210vw; height:118.125vw; max-width:none; margin:-59.0625vw 0 0 -105vw; -webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 16%,#000 62%,transparent 90%); mask-image:linear-gradient(to bottom,transparent 0,#000 16%,#000 62%,transparent 90%); }
+  }
+
   /* ---- sticky bar, appears after the landing page ---- */
   .bar { position:fixed; z-index:20; top:0; left:0; right:0; display:flex; justify-content:space-between; align-items:center; padding:.9rem var(--pad); padding-top:max(.9rem,env(safe-area-inset-top)); background:rgba(10,10,10,.82); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); border-bottom:1px solid var(--line); transform:translateY(-100%); transition:transform .3s ease; }
   .bar.show { transform:none; }
@@ -102,7 +108,9 @@
   .rev:hover { border-color:rgba(255,255,255,.6); }
   .rev q { quotes:none; font-size:1.05rem; line-height:1.55; display:-webkit-box; -webkit-line-clamp:6; -webkit-box-orient:vertical; overflow:hidden; }
   .who { display:flex; align-items:center; gap:.8rem; }
-  .av { width:2.4rem; height:2.4rem; border:1px solid var(--line); border-radius:50%; display:grid; place-items:center; font-size:.72rem; font-weight:300; flex:none; }
+  .av { width:2.4rem; height:2.4rem; border:1px solid var(--line); border-radius:50%; display:grid; place-items:center; font-size:.72rem; font-weight:300; flex:none; overflow:hidden; }
+  .av img { width:100%; height:100%; object-fit:cover; display:block; }
+  #ra { width:3rem; height:3rem; }
   .who b { display:block; font-weight:300; font-size:.92rem; } .who small { color:var(--dim); font-size:.75rem; font-weight:300; }
   .tile { flex:0 0 9rem; display:grid; place-items:center; border:1px dashed var(--line); color:var(--dim); font-weight:300; font-size:.9rem; transition:color .2s,border-color .2s; }
   .tile:hover { color:var(--ink); border-color:var(--ink); }
@@ -196,6 +204,7 @@
     ];
     var $ = function (id) { return document.getElementById(id); };
     var dragged = false;
+    function setAv(el, r) { el.textContent = ""; if (r.img) { var im = document.createElement("img"); im.alt = ""; im.referrerPolicy = "no-referrer"; im.src = r.img; im.onerror = function () { el.textContent = r.a; }; el.appendChild(im); } else el.textContent = r.a; }
 
     VIDEOS.forEach(function (v) {
       var b = document.createElement("button"); b.className = "vid"; b.type = "button";
@@ -216,9 +225,9 @@
     REVIEWS.forEach(function (r) {
       var b = document.createElement("button"); b.className = "rev"; b.type = "button"; r.el = b;
       b.innerHTML = '<q></q><span class="who"><span class="av"></span><span><b></b><small></small></span></span>';
-      b.querySelector("q").textContent = "\u201C" + r.t + "\u201D"; b.querySelector(".av").textContent = r.a;
+      b.querySelector("q").textContent = "\u201C" + r.t + "\u201D"; setAv(b.querySelector(".av"), r);
       b.querySelector("b").textContent = r.n; b.querySelector("small").textContent = r.s;
-      b.onclick = function () { if (dragged) return; $("ra").textContent = r.a; $("rn").textContent = r.n; $("rs").textContent = r.s;
+      b.onclick = function () { if (dragged) return; setAv($("ra"), r); $("rn").textContent = r.n; $("rs").textContent = r.s;
         $("rt").textContent = "\u201C" + r.t + "\u201D"; $("rl").style.display = r.l ? "inline-block" : "none"; $("rl").href = r.l || "#"; $("dr").showModal(); };
       $("revTrack").appendChild(b);
     });
@@ -319,8 +328,8 @@
       .then(function (r) { return r.json(); }).then(function (d) { (d.items || []).forEach(function (i) { var el = $("m-" + i.id); if (!el) return;
         var s = i.statistics; el.textContent = fmt(s.viewCount) + " views" + (s.likeCount ? " \u2022 " + fmt(s.likeCount) + " likes" : "") + " \u2022 " + ago(i.snippet.publishedAt); }); }).catch(function () {});
     var ch = REVIEWS.filter(function (r) { return r.c; });
-    fetch("https://www.googleapis.com/youtube/v3/channels?part=statistics&id=" + ch.map(function (r) { return r.c; }).join(",") + "&key=" + KEY)
-      .then(function (r) { return r.json(); }).then(function (d) { (d.items || []).forEach(function (i) { ch.forEach(function (r) { if (r.c === i.id) { r.s = fmt(i.statistics.subscriberCount) + " Subscribers"; r.el.querySelector("small").textContent = r.s; } }); }); }).catch(function () {});
+    fetch("https://www.googleapis.com/youtube/v3/channels?part=statistics,snippet&id=" + ch.map(function (r) { return r.c; }).join(",") + "&key=" + KEY)
+      .then(function (r) { return r.json(); }).then(function (d) { (d.items || []).forEach(function (i) { ch.forEach(function (r) { if (r.c === i.id) { r.s = fmt(i.statistics.subscriberCount) + " Subscribers"; r.el.querySelector("small").textContent = r.s; var th = i.snippet && i.snippet.thumbnails; if (th) { r.img = (th.medium || th.default).url; setAv(r.el.querySelector(".av"), r); } } }); }); }).catch(function () {});
   </script>
   <script>
     // Make sure the background video always plays (muted autoplay is allowed by browsers)
